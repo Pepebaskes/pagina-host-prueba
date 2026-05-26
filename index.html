@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Riego Automatizado</title>
+  <style>
+    :root {
+      --ink: #17201b;
+      --muted: #5f6f66;
+      --paper: #f7f4e9;
+      --panel: #ffffff;
+      --leaf: #2e7d55;
+      --leaf-dark: #19543a;
+      --water: #2f80b8;
+      --sun: #f0c043;
+      --line: rgba(23, 32, 27, 0.12);
+      --shadow: 0 24px 70px rgba(23, 32, 27, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(240, 192, 67, 0.25), transparent 32rem),
+        linear-gradient(135deg, #f7f4e9 0%, #edf7f0 50%, #eaf4f8 100%);
+    }
+
+    button,
+    a {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .site-shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+      background: rgba(247, 244, 233, 0.82);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 70px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .brand__mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      color: white;
+      background: linear-gradient(135deg, var(--leaf), var(--water));
+      box-shadow: 0 10px 22px rgba(46, 125, 85, 0.25);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 650;
+    }
+
+    .nav a {
+      border-radius: 999px;
+      padding: 9px 13px;
+    }
+
+    .nav a:hover {
+      color: var(--ink);
+      background: rgba(46, 125, 85, 0.09);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(320px, 1.08fr);
+      align-items: center;
+      gap: 44px;
+      padding: 72px 0 52px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      color: var(--leaf-dark);
+      font-size: 0.83rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--sun);
+      box-shadow: 0 0 0 6px rgba(240, 192, 67, 0.2);
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 760px;
+      font-size: clamp(2.4rem, 7vw, 5.5rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .hero__copy {
+      max-width: 650px;
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      line-height: 1.75;
+    }
+
+    .hero__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 32px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 48px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 18px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn--primary {
+      color: white;
+      background: var(--leaf);
+      box-shadow: 0 16px 30px rgba(46, 125, 85, 0.27);
+    }
+
+    .btn--ghost {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+    }
+
+    .device {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(23, 32, 27, 0.11);
+      border-radius: 8px;
+      background: #101827;
+      box-shadow: var(--shadow);
+    }
+
+    .device__bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      background: #0d1321;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .dot:nth-child(1) { background: #ff5f56; }
+    .dot:nth-child(2) { background: #ffbd2e; }
+    .dot:nth-child(3) { background: #27c93f; }
+
+    .device__image {
+      display: block;
+      width: 100%;
+      max-height: 620px;
+      object-fit: cover;
+      object-position: top center;
+      cursor: zoom-in;
+    }
+
+    .section {
+      padding: 58px 0;
+    }
+
+    .section__header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      letter-spacing: 0;
+    }
+
+    .section__header p {
+      max-width: 520px;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      min-height: 190px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 22px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 14px 38px rgba(23, 32, 27, 0.08);
+    }
+
+    .card__icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      margin-bottom: 22px;
+      border-radius: 8px;
+      color: white;
+      background: var(--leaf);
+    }
+
+    .card:nth-child(2) .card__icon {
+      background: var(--water);
+    }
+
+    .card:nth-child(3) .card__icon {
+      color: var(--ink);
+      background: var(--sun);
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+      letter-spacing: 0;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .code-showcase {
+      display: grid;
+      grid-template-columns: 0.8fr 1.2fr;
+      gap: 26px;
+      align-items: start;
+    }
+
+    .details {
+      display: grid;
+      gap: 12px;
+    }
+
+    .detail {
+      border-left: 4px solid var(--leaf);
+      padding: 16px 18px;
+      background: rgba(255, 255, 255, 0.68);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .detail strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .detail span {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .image-frame {
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid rgba(23, 32, 27, 0.14);
+      background: #0d1321;
+      box-shadow: var(--shadow);
+    }
+
+    .image-frame img {
+      display: block;
+      width: 100%;
+      max-height: 760px;
+      object-fit: cover;
+      object-position: top center;
+      cursor: zoom-in;
+    }
+
+    .footer {
+      padding: 34px 0 44px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      transform: translateY(18px);
+      opacity: 0;
+      border-radius: 8px;
+      padding: 13px 16px;
+      color: white;
+      background: var(--ink);
+      box-shadow: 0 18px 40px rgba(23, 32, 27, 0.25);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(8, 14, 18, 0.82);
+    }
+
+    .modal.is-open {
+      display: flex;
+    }
+
+    .modal img {
+      width: min(980px, 96vw);
+      max-height: 88vh;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal__close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      background: rgba(255, 255, 255, 0.16);
+      cursor: pointer;
+      font-size: 1.4rem;
+    }
+
+    @media (max-width: 920px) {
+      .hero,
+      .code-showcase {
+        grid-template-columns: 1fr;
+      }
+
+      .cards {
+        grid-template-columns: 1fr;
+      }
+
+      .section__header {
+        align-items: start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .site-shell {
+        width: min(100% - 22px, 1180px);
+      }
+
+      .topbar__inner {
+        align-items: start;
+        flex-direction: column;
+        padding: 14px 0;
+      }
+
+      .nav {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 4px;
+      }
+
+      .hero {
+        padding-top: 46px;
+      }
+
+      .hero__actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .device__image,
+      .image-frame img {
+        max-height: 520px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="site-shell topbar__inner">
+      <a class="brand" href="#inicio" aria-label="Ir al inicio">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3C8.1 6.7 6 9.9 6 13.1A6 6 0 0 0 18 13.1C18 9.9 15.9 6.7 12 3Z" stroke="currentColor" stroke-width="2" />
+            <path d="M9.2 14.1c1.2 1.4 3.6 1.7 5.6-.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </span>
+        Sistema de Riego
+      </a>
+      <nav class="nav" aria-label="Navegacion principal">
+        <a href="#funciones">Funciones</a>
+        <a href="#codigo">Codigo</a>
+        <a href="#componentes">Componentes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inicio">
+    <section class="site-shell hero">
+      <div>
+        <span class="eyebrow">Practica de Arduino</span>
+        <h1>Sistema de riego automatizado</h1>
+        <p class="hero__copy">
+          Proyecto con sensor de humedad, pantalla LCD I2C, LED RGB y alerta visual.
+          El programa mide el estado de la planta, muestra mensajes en pantalla y
+          cambia los indicadores segun el nivel de humedad detectado. Creado por
+          José Luis Rafael Vázque Silva para la clase de Arquitectura de computadoras.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#codigo">Ver codigo</a>
+          <button class="btn btn--ghost" type="button" id="copySummary">Copiar descripcion</button>
+        </div>
+      </div>
+
+      <div class="device" aria-label="Vista previa del codigo">
+        <div class="device__bar" aria-hidden="true">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <img class="device__image js-open-image" src="assets/codigo-sistema-riego.png" alt="Captura del codigo del sistema de riego automatizado">
+      </div>
+    </section>
+
+    <section class="site-shell section" id="funciones">
+      <div class="section__header">
+        <h2>Que hace</h2>
+        <p>La practica combina lectura analogica, salidas PWM, comunicacion serial y una pantalla LCD para representar el estado del riego en tiempo real.</p>
+      </div>
+
+      <div class="cards">
+        <article class="card">
+          <div class="card__icon" aria-hidden="true">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+              <path d="M4 19c5-1 9-5 11-10l2-5 3 3-5 2C10 11 6 14 4 19Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M7 17c2 1 5 1 7-1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h3>Lectura de humedad</h3>
+          <p>Convierte el valor del sensor en porcentaje y clasifica el estado de la planta.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__icon" aria-hidden="true">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3C8.7 6.4 7 9.2 7 12a5 5 0 0 0 10 0c0-2.8-1.7-5.6-5-9Z" stroke="currentColor" stroke-width="2" />
+              <path d="M9.5 13.5c1 1.1 3.2 1.2 5-.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h3>Estados en LCD</h3>
+          <p>La pantalla muestra si la planta necesita agua, esta estable o tiene demasiada humedad.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__icon" aria-hidden="true">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+              <path d="M12 3v3M12 18v3M4.6 6.6l2.1 2.1M17.3 17.3l2.1 2.1M3 12h3M18 12h3M4.6 17.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="3.5" stroke="currentColor" stroke-width="2" />
+            </svg>
+          </div>
+          <h3>Indicadores LED</h3>
+          <p>El LED RGB cambia de color y un LED de alerta parpadea cuando el suelo esta muy seco.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="site-shell section" id="codigo">
+      <div class="section__header">
+        <h2>Codigo del proyecto</h2>
+        <p>Esta es la captura del programa usado en Arduino. Puedes dar clic sobre la imagen para verla en grande.</p>
+      </div>
+
+      <div class="code-showcase">
+        <div class="details" id="componentes">
+          <div class="detail">
+            <strong>Entradas</strong>
+            <span>Sensor de humedad conectado a un pin analogico para medir el estado del suelo.</span>
+          </div>
+          <div class="detail">
+            <strong>Salidas</strong>
+            <span>LED RGB por PWM, LED de alerta y pantalla LCD I2C de 16 columnas por 2 filas.</span>
+          </div>
+          <div class="detail">
+            <strong>Logica</strong>
+            <span>El sistema compara la humedad contra rangos definidos y actualiza color, alerta y texto.</span>
+          </div>
+          <div class="detail">
+            <strong>Objetivo</strong>
+            <span>Automatizar la supervision de una planta y comunicar claramente cuando necesita riego.</span>
+          </div>
+        </div>
+
+        <figure class="image-frame">
+          <img class="js-open-image" src="assets/codigo-sistema-riego.png" alt="Codigo completo del sistema de riego en Arduino">
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="site-shell">Creado por José Luis Rafael Vázque Silva para la clase de Arquitectura de computadoras | Arduino, sensor de humedad y LCD I2C</div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Descripcion copiada</div>
+
+  <div class="modal" id="imageModal" aria-hidden="true" role="dialog" aria-label="Imagen ampliada del codigo">
+    <button class="modal__close" type="button" id="closeModal" aria-label="Cerrar imagen">x</button>
+    <img src="assets/codigo-sistema-riego.png" alt="Codigo ampliado del sistema de riego">
+  </div>
+
+  <script>
+    const copyButton = document.querySelector("#copySummary");
+    const toast = document.querySelector("#toast");
+    const modal = document.querySelector("#imageModal");
+    const closeModal = document.querySelector("#closeModal");
+    const imageButtons = document.querySelectorAll(".js-open-image");
+
+    const summary = "Sistema de riego automatizado con Arduino: mide humedad del suelo, muestra el estado en una pantalla LCD I2C y usa LEDs para indicar si la planta necesita agua.";
+
+    function showToast() {
+      toast.classList.add("is-visible");
+      window.setTimeout(() => toast.classList.remove("is-visible"), 1800);
+    }
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast();
+      } catch (error) {
+        copyButton.textContent = summary;
+        copyButton.setAttribute("aria-label", summary);
+      }
+    });
+
+    imageButtons.forEach((image) => {
+      image.addEventListener("click", () => {
+        modal.classList.add("is-open");
+        modal.setAttribute("aria-hidden", "false");
+      });
+    });
+
+    function hideModal() {
+      modal.classList.remove("is-open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    closeModal.addEventListener("click", hideModal);
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) hideModal();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") hideModal();
+    });
+  </script>
+</body>
+</html>
